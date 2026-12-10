@@ -6,7 +6,7 @@
 # BSD-2-Clause licence text; removing them infringes the author's copyright.
 #
 PLUGIN_NAME=		fallbackcrypto
-PLUGIN_VERSION=		1.0.2
+PLUGIN_VERSION=		1.0.3
 PLUGIN_COMMENT=		Choose the host's kernel crypto provider for IPsec
 PLUGIN_MAINTAINER=	eg2@live.com
 
