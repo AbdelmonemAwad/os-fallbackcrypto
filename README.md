@@ -292,10 +292,10 @@ release's signed manifest and, when the release is ahead of what is installed, d
 the manifest names and runs the `install/install.sh` it carries - the same script a hand install runs. A change merged on `main`
 reaches an installed firewall when it is released, not before.
 
-- **Signed releases** (since 2026-11-07). A release is installed only as its owner signed it. It carries
+- **Signed releases** (since 2026-11-07). A release is installed only as signed with the project's release key. It carries
   `os-fallbackcrypto-<tag>.tar.gz`, the tag's tree made by `git archive`; `release.json`, the manifest - the tag, its
   commit and date, the archive's SHA-256 and size; and `release.json.sig`, the manifest's Ed25519 signature, made by
-  the owner's private signing repository, never by this repository's CI. The public keys are installed in
+  the project's private signing repository, never by this repository's CI. The public keys are installed in
   `/usr/local/opnsense/scripts/fallbackcrypto/release-keys/`. A release whose signature does not verify with one of them,
   or whose archive is not the one signed, is not installed, and a release not signed is not offered. GitHub's API
   and npuforge.org's copy of it no longer choose what is installed, and the tag's commit is confirmed with GitHub
