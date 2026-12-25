@@ -35,23 +35,21 @@
 
 IPsec encryption accelerated on the host's processor, for the tunnels a Sophos XGS's coprocessor does not take.
 
-> ~~**Planned - nothing here runs yet.** This repository was opened on 2026-10-22 to hold
-> Fallback Crypto as a plugin of its own. No code has been written or moved into it, and there is no
-> release.~~
+> **1.0.3, the latest release (2026-12-20):** every source file names where it comes from and
+> carries the project's notice; no code line changed since 1.0.2.
 >
-> ~~**Written, not released (2026-10-22): the first part.** The choice of the kernel's crypto provider
-> for IPsec. There is no release, it has not been installed on an appliance, and nothing has been
-> measured through a tunnel yet. What was run is listed under [What is tested](#what-is-tested).~~
+> **1.0.2 (2026-11-07):** an update installed only as signed with the project's release key, tried
+> before the release on the first XGS 3300 through XGS: Updates' *Plugins* tab (see [Updates](#updates)).
 >
-> **1.0.1 (2026-10-30):** "ossl only" refused where ossl has no AES-GCM, the page's state read from what runs, a removal that takes the plugin's own loader line, and SAs behind NAT counted. ~~Tested in qemu on OPNsense 26.7.7 before the release; see~~ Tested in part before the
-> release, in qemu on OPNsense 26.7.7 from the branch that became it; what ran and what did not
-> is under [What is tested](#what-is-tested).
+> **1.0.1 (2026-10-30):** "ossl only" refused where ossl has no AES-GCM, the page's state read from
+> what runs, a removal that takes the plugin's own loader line, and SAs behind NAT counted. Tested in
+> part before the release, in qemu on OPNsense 26.7.7 from the branch that became it; what ran and what
+> did not is under [What is tested](#what-is-tested).
 >
 > **1.0.0, the first release (2026-10-25): the first part**, the choice of the kernel's crypto
 > provider for IPsec. Installed and its page opened on an XGS 3300 (OPNsense 26.7.7) before the
-> release; ~~no provider has been applied through it and nothing measured through a tunnel yet~~ -
-> since, on 2026-10-29 in qemu, each mode was applied through it and traffic measured through ESP
-> associations, and through an IPsec tunnel, on each provider (see [What is tested](#what-is-tested)).
+> release; since, on 2026-10-29 in qemu, each mode was applied through it and traffic measured through
+> ESP associations, and through an IPsec tunnel, on each provider (see [What is tested](#what-is-tested)).
 > Updated from XGS: Updates when os-xgs-npu is installed, or by its own self-update - see
 > [Updates](#updates).
 
@@ -95,16 +93,13 @@ PCLMULQDQ and MOVBE the stitched AES-NI/GHASH code (`ossl_x86.c`), which process
 once. The XGS 3300's host, an AMD Ryzen Embedded V1780B, has AVX, PCLMULQDQ and MOVBE and no AVX-512,
 so ossl would take the second.
 
-~~a faster software path for the IPsec associations left to the host~~ - written as the choice of
-provider above; ~~whether ossl is faster than aesni on these hosts, and by how much, is not measured
-yet~~ measured in qemu on 2026-10-29 (see [What is tested](#what-is-tested)): ossl's AES-GCM encrypt
-took about a quarter less time a request than aesni's, and with 9000-byte frames, where the crypto
-set the limit, ossl carried about a fifth more through ESP with four streams, about as much with
-one. Not yet on an XGS host.
-No new crypto driver was needed for this step: OpenSSL's code is already in the kernel as ossl.
+**How much faster.** Measured in qemu on 2026-10-29 (see [What is tested](#what-is-tested)): ossl's
+AES-GCM encrypt took about a quarter less time a request than aesni's, and with 9000-byte frames,
+where the crypto set the limit, ossl carried about a fifth more through ESP with four streams, about
+as much with one. Not yet on an XGS host. No new crypto driver was needed for this step: OpenSSL's
+code is already in the kernel as ossl.
 
-~~a page, in the XGS section of OPNsense's menu or as a plugin of its own - not decided yet~~ - a
-plugin of its own, under **VPN: IPsec** (under **XGS** when os-xgs-npu is installed): it is not for
+**Its own plugin.** Under **VPN: IPsec** (under **XGS** when os-xgs-npu is installed): it is not for
 XGS appliances only.
 
 ## Beside os-xgs-npu
@@ -149,7 +144,7 @@ an Intel Xeon Gold 6252 host. Each mode was set through the plugin's model and a
   `hint.aesni.0.disabled removed`. After the reboot the hint was gone, aesni was back, ossl was not
   loaded, and aesni was the only provider again.
 
-On two ~~such~~ machines in qemu, 2026-10-29, plain OPNsense 26.7.7 - the first updated from 26.7 -
+On two machines in qemu, 2026-10-29, plain OPNsense 26.7.7 - the first updated from 26.7 -
 the second a copy of the first, joined by a cable of
 their own (a virtio NIC each, on a Linux bridge of the host). Two ESP associations were keyed by
 hand with `setkey`, AES-GCM with a 256-bit key in transport mode, one each way: not a tunnel set up
@@ -209,19 +204,9 @@ the crypto's work per byte more. One stream, then four, 15 s each, the receiver'
   provider counted with dtrace took every request: 1.5 to 2.0 million in 15 s.
 - **ossl carried more.** With four streams, about a fifth more than aesni; with one, about the same.
 
-Not tested: ~~`apply.php` (it loads ossl and writes the tunable)~~, ~~a tunnel on ossl, the
-throughput of either provider~~ (through ESP associations keyed by hand, on 2026-10-29 in qemu,
-above), ~~aesni switched off~~, ~~the page in a browser~~ (opened on 2026-10-25, above), ~~the
-package (built by `tools/make-package.sh`, added with pkg), and an install on a plain OPNsense,
-without os-xgs-npu~~ (on 2026-10-29 in qemu, above). ~~A tunnel and its throughput need a peer,
-which a single machine in qemu does not have.~~ A second machine was added. Still not: ~~a tunnel set
-up by OPNsense's IPsec (IKE) on ossl~~ (on 2026-10-29 in qemu, above), ~~and the throughput where a
-provider, not the path, is the limit~~ (with 9000-byte frames, on 2026-10-29 in qemu, above).
-
-Written on 2026-10-29 and ~~not yet run on an OPNsense~~ run in part that evening, below: "ossl only"
-refused where ossl has no AES-GCM,
-on the page and by apply; a failed kldload failing the apply; the reboot and the Next boot card's
-three states read from kenv and ossl; an SA behind NAT listed with its own algorithms; apply's
+Written on 2026-10-29 and run in part that evening, below: "ossl only" refused where ossl has no
+AES-GCM, on the page and by apply; a failed kldload failing the apply; the reboot and the Next boot
+card's three states read from kenv and ossl; an SA behind NAT listed with its own algorithms; apply's
 steps put into words by the page; the removal taking the plugin's own Tunables row with it, and an
 install applying the saved setting again.
 
@@ -256,17 +241,15 @@ sh install/install.sh
 It copies `src/` onto `/usr/local` (the early boot hook with it), checks the PHP with `php -l` and
 the Python with `py_compile`, puts the page in the menu (`place-menu.sh`: XGS with os-xgs-npu,
 VPN: IPsec without) and records the commit for the self-update. Safe to run again: the settings in
-config.xml are kept. Nothing changes until a provider is chosen and applied~~. Before
-`sh install/uninstall.sh`, set it back to "aesni only" and apply, or remove `hint.aesni.0.disabled`
-from System: Settings: Tunables afterwards.~~ - or, where config.xml holds "ossl beside aesni" or
-"ossl only" from an earlier install, until the installer applies it again at its end (since
-2026-10-29). `sh install/uninstall.sh` takes the `hint.aesni.0.disabled` row the "only" setting
+config.xml are kept. Nothing changes until a provider is chosen and applied - or, where config.xml
+holds "ossl beside aesni" or "ossl only" from an earlier install, until the installer applies it again
+at its end (since 2026-10-29). `sh install/uninstall.sh` takes the `hint.aesni.0.disabled` row the "only" setting
 wrote with the files and writes loader.conf again, so aesni is back at the next boot; a row of that
 name written by hand stays, and it says so. The settings stay in config.xml.
 
 **From a release's package.** A release carries `os-fallbackcrypto-<version>.pkg` and `SHA256SUMS`,
-built by `tools/make-package.sh` in the release workflow; ~~installing it has not been tested yet~~ -
-added with pkg on a plain OPNsense 26.7 in qemu on 2026-10-29 (see [What is tested](#what-is-tested)).
+built by `tools/make-package.sh` in the release workflow, and added with pkg on a plain OPNsense 26.7
+in qemu on 2026-10-29 (see [What is tested](#what-is-tested)).
 Check it and read it before adding it, as root:
 
 ```sh
@@ -276,8 +259,7 @@ pkg add os-fallbackcrypto-*.pkg
 ```
 
 `pkg delete os-fallbackcrypto` leaves ossl loaded until the next boot, which no longer loads it, and
-keeps the settings~~ and a `hint.aesni.0.disabled` row in Tunables if one was written - it says so
-when it does~~; the `hint.aesni.0.disabled` row the "only" setting wrote goes with it, as with
+keeps the settings; the `hint.aesni.0.disabled` row the "only" setting wrote goes with it, as with
 `uninstall.sh`, and one written by hand stays, with a note (since 2026-10-29). Adding the package
 again, or over itself with `pkg add -f`, applies a saved "ossl beside aesni" or "ossl only" again.
 The same package is built on the firewall from a checkout with `sh tools/make-package.sh -o /tmp`.
@@ -319,6 +301,11 @@ throwaway keys: what is taken and refused, and what an update installs - and on 
 ## Where it fits
 
 It is one part of the [os-xgs-npu](https://github.com/AbdelmonemAwad/os-xgs-npu) project, which puts OPNsense on Sophos XGS hardware, and works the way its other plugins do: changes by pull request, a release installed from **XGS: Updates** (listed there since os-xgs-npu 0.1.0-alpha.8, and installed with the project's update since 0.1.0-alpha.8.2), its Arabic in [opnsense-arabic](https://github.com/AbdelmonemAwad/opnsense-arabic)'s catalogue.
+
+Every XGS image carries it: [xgs-image-builder](https://github.com/AbdelmonemAwad/xgs-image-builder)
+takes it from this repository at the ref its `components.list` names (since 2026-10-25) and installs it
+at the image's first boot, where it stays as OPNsense ships it, aesni alone, until another choice is
+applied.
 
 ## Licence
 
