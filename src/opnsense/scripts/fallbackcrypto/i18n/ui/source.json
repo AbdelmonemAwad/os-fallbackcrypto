@@ -3,6 +3,7 @@
  "Apply needed",
  "Authentication",
  "BSD-2-Clause licence",
+ "Crypto driver choice",
  "Crypto providers",
  "Encryption",
  "Fallback Crypto",
@@ -22,6 +23,8 @@
  "Reboot to finish (Power: Reboot)",
  "Refresh",
  "SA",
+ "Something %1$s relies on in OPNsense changed, found by its check at boot or after an update. Switched off until a later check passes: %2$s. The rest of %1$s works.",
+ "Something %1$s relies on in OPNsense changed, found by its check at boot or after an update. Switching this off, or on again, is not done yet and is tried every hour: %2$s. The system log says why.",
  "Status unreadable",
  "Tunable refused",
  "aesni only",
@@ -30,6 +33,7 @@
  "loader.conf written",
  "no",
  "none",
+ "not yet switched off, or on again, by the self-check: something it relies on in OPNsense changed. It is tried every hour, and at the next boot or update; until then it may be as it was.",
  "ossl beside aesni",
  "ossl could not be loaded",
  "ossl has no AES-GCM on this processor (it needs AES-NI with AVX, PCLMULQDQ and MOVBE), so it cannot replace aesni.",
@@ -39,5 +43,6 @@
  "ossl: AES-GCM with AVX, PCLMULQDQ and MOVBE",
  "ossl: AES-GCM with AVX-512 and VAES",
  "ossl: no AES-GCM here",
+ "switched off by the self-check: something it relies on in OPNsense changed. It is switched on again when a later check passes: every hour, and at the next boot or update.",
  "yes"
 ]

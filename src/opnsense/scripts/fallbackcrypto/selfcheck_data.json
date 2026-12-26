@@ -1,0 +1,170 @@
+{
+ "kit": 1,
+ "models": [
+  "OPNsense\\FallbackCrypto\\FallbackCrypto",
+  "OPNsense\\Core\\Tunables"
+ ],
+ "opnsense": [
+  {
+   "entry": "/usr/local/etc/inc/auth.inc",
+   "part": null,
+   "section": "files"
+  },
+  {
+   "entry": "/usr/local/etc/inc/config.inc",
+   "part": null,
+   "section": "files"
+  },
+  {
+   "entry": "/usr/local/etc/inc/system.inc",
+   "part": null,
+   "section": "files"
+  },
+  {
+   "entry": "/usr/local/etc/inc/util.inc",
+   "part": null,
+   "section": "files"
+  },
+  {
+   "entry": "/usr/local/etc/rc.configure_plugins",
+   "part": null,
+   "section": "files"
+  },
+  {
+   "entry": "/usr/local/etc/rc.d/configd",
+   "part": null,
+   "section": "files"
+  },
+  {
+   "entry": "/usr/local/etc/rc.syshook",
+   "part": "driver",
+   "section": "files"
+  },
+  {
+   "entry": "/usr/local/etc/rc.syshook.d/early",
+   "part": "driver",
+   "section": "files"
+  },
+  {
+   "entry": "/usr/local/opnsense/mvc/script/run_migrations.php",
+   "part": null,
+   "section": "files"
+  },
+  {
+   "entry": "/usr/local/opnsense/scripts/firmware/register.php",
+   "part": null,
+   "section": "files"
+  },
+  {
+   "entry": "OPNsense\\Base\\ApiControllerBase",
+   "part": null,
+   "section": "classes"
+  },
+  {
+   "entry": "OPNsense\\Base\\ApiMutableModelControllerBase",
+   "part": null,
+   "section": "classes"
+  },
+  {
+   "entry": "OPNsense\\Base\\BaseModel",
+   "part": null,
+   "section": "classes"
+  },
+  {
+   "entry": "OPNsense\\Base\\BaseModel::performValidation",
+   "part": null,
+   "section": "classes"
+  },
+  {
+   "entry": "OPNsense\\Base\\FieldTypes\\OptionField",
+   "part": null,
+   "section": "classes"
+  },
+  {
+   "entry": "OPNsense\\Base\\IndexController",
+   "part": null,
+   "section": "classes"
+  },
+  {
+   "entry": "OPNsense\\Base\\IndexController::getForm",
+   "part": null,
+   "section": "classes"
+  },
+  {
+   "entry": "OPNsense\\Base\\IndexController::indexAction",
+   "part": null,
+   "section": "classes"
+  },
+  {
+   "entry": "OPNsense\\Base\\Messages\\Message",
+   "part": null,
+   "section": "classes"
+  },
+  {
+   "entry": "OPNsense\\Core\\Backend",
+   "part": null,
+   "section": "classes"
+  },
+  {
+   "entry": "OPNsense\\Core\\Backend::configdRun",
+   "part": null,
+   "section": "classes"
+  },
+  {
+   "entry": "OPNsense\\Core\\Config",
+   "part": null,
+   "section": "classes"
+  },
+  {
+   "entry": "OPNsense\\Core\\Config::getInstance",
+   "part": null,
+   "section": "classes"
+  },
+  {
+   "entry": "OPNsense\\Core\\Tunables",
+   "part": null,
+   "section": "classes"
+  },
+  {
+   "entry": "OPNsense\\Core\\Tunables::performValidation",
+   "part": null,
+   "section": "classes"
+  },
+  {
+   "entry": "OPNsense\\Core\\Tunables::serializeToConfig",
+   "part": null,
+   "section": "classes"
+  },
+  {
+   "entry": "listtags",
+   "part": null,
+   "section": "functions"
+  },
+  {
+   "entry": "system_login_configure",
+   "part": null,
+   "section": "functions"
+  }
+ ],
+ "own": [
+  "/usr/local/etc/cron.d/fallbackcrypto-selfcheck",
+  "/usr/local/etc/rc.syshook.d/start/50-fallbackcrypto-selfcheck",
+  "/usr/local/etc/rc.syshook.d/update/50-fallbackcrypto-selfcheck",
+  "/usr/local/opnsense/mvc/app/library/OPNsense/System/Status/FallbackCryptoSelfCheckStatus.php",
+  "/usr/local/opnsense/scripts/fallbackcrypto/safemode.py",
+  "/usr/local/opnsense/scripts/fallbackcrypto/selfcheck.py",
+  "/usr/local/opnsense/scripts/fallbackcrypto/selfcheck_core.py",
+  "/usr/local/opnsense/scripts/fallbackcrypto/selfcheck_data.json",
+  "/usr/local/opnsense/scripts/fallbackcrypto/selfcheck_probe.php",
+  "/usr/local/opnsense/service/conf/actions.d/actions_fallbackcrypto.conf"
+ ],
+ "parts": {
+  "driver": "the choice of crypto driver"
+ },
+ "plugin": "os-fallbackcrypto",
+ "record": "/var/db/os-fallbackcrypto/selfcheck.json",
+ "services": true,
+ "state_dir": "/var/db/os-fallbackcrypto",
+ "tag": "fallbackcrypto",
+ "title": "Fallback Crypto"
+}
