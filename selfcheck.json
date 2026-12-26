@@ -1,0 +1,26 @@
+{
+ "selfcheck": 1,
+ "plugin": "os-fallbackcrypto",
+ "scripts": "fallbackcrypto",
+ "tag": "fallbackcrypto",
+ "title": "Fallback Crypto",
+ "location": "/ui/fallbackcrypto",
+ "status": "FallbackCryptoSelfCheck",
+ "parts": {
+  "driver": {
+   "name": "the choice of crypto driver",
+   "label": "Crypto driver choice",
+   "off": "ossl is not loaded at boot, and the loader line the plugin wrote to switch aesni off is removed: from the next boot IPsec takes the kernel's own choice, as without the plugin. A session already open keeps its provider. Switched on again, it is whole from the boot after that.",
+   "looks": "ossl.ko still in this kernel, the AES-GCM code it would take on this processor where only ossl is to be used, and what runs OPNsense's early boot hooks and their folder still there."
+  }
+ },
+ "contract": {
+  "files:/usr/local/etc/rc.syshook": "driver",
+  "files:/usr/local/etc/rc.syshook.d/early": "driver"
+ },
+ "skip": [
+  "files:/usr/local/opnsense/mvc/app/views/layout_partials/base_form.volt"
+ ],
+ "warnings": "Also looked at, each a warning in the system log that switches nothing off: what an Apply uses of OPNsense's,\nthe Tunables model and the loader's writer among it.",
+ "models": ["OPNsense\\FallbackCrypto\\FallbackCrypto", "OPNsense\\Core\\Tunables"]
+}

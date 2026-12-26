@@ -74,6 +74,11 @@
             'unknown': "{{ lang._('Features unknown') }}"
         };
 
+        /* what the page says while the self-check has the choice switched off (selfcheck.py) */
+        const held = "{{ lang._('Crypto driver choice') }}" + ': ' + "{{ lang._('switched off by the self-check: something it relies on in OPNsense changed. It is switched on again when a later check passes: every hour, and at the next boot or update.') }}";
+        /* and while that, or switching it on again, is not done yet */
+        const held_late = "{{ lang._('Crypto driver choice') }}" + ': ' + "{{ lang._('not yet switched off, or on again, by the self-check: something it relies on in OPNsense changed. It is tried every hour, and at the next boot or update; until then it may be as it was.') }}";
+
         /* apply.php's steps arrive as codes and are put into words here, so they are in the page's
            language (2026-10-29); a code this page does not know is shown as it came. */
         const said = {
@@ -85,7 +90,9 @@
             'hint_written': "{{ lang._('hint.aesni.0.disabled=1: aesni off from next boot') }}",
             'hint_removed': "{{ lang._('hint.aesni.0.disabled removed: aesni back at next boot') }}",
             'tunable_refused': "{{ lang._('Tunable refused') }}",
-            'loader_written': "{{ lang._('loader.conf written') }}"
+            'loader_written': "{{ lang._('loader.conf written') }}",
+            'loader_not_written': "{{ lang._('loader.conf written') }}" + ': ' + "{{ lang._('no') }}",
+            'held_off': held
         };
 
         function draw(data) {
@@ -114,16 +121,25 @@
                longer wanted - loaded, it keeps taking a share of the new sessions. Until then only
                aesni at this boot was compared, and a setting saved but never applied, or "aesni only"
                with ossl still loaded, read as in effect. */
-            const wants_ossl = data.mode === 'alongside' || data.mode === 'only';
-            const wants_off = data.mode === 'only';
+            /* switched off by the self-check, it is as with aesni only, whatever the setting: nothing to Apply,
+               and a loader line that is there all the same is not the plugin's, which leaves it */
+            const mode = data.held_off ? 'off' : data.mode;
+            const wants_ossl = mode === 'alongside' || mode === 'only';
+            const wants_off = data.held_off ? !!data.aesni_disabled_next_boot : mode === 'only';
+            /* switched off, and a line of the owner's keeping aesni off: the early hook loads ossl all the same, the
+               one driver left - neither, where this kernel has none */
+            const kept = !!data.held_off && wants_off;
             let state = 'effect';
             if ((wants_ossl && !data.ossl_loaded) || wants_off !== !!data.aesni_disabled_next_boot) {
                 state = 'apply';
-            } else if (wants_off !== !!data.aesni_disabled_now || (!wants_ossl && data.ossl_loaded)) {
+            } else if (wants_off !== !!data.aesni_disabled_now || (!wants_ossl && data.ossl_loaded && !kept)) {
                 state = 'reboot';
             }
-            $cards.append(card(state === 'effect' ? 'ok' : 'warn', 'fa-power-off', "{{ lang._('Next boot') }}",
-                data.mode === 'only' ? "{{ lang._('ossl only') }}" : (data.mode === 'alongside' ? "{{ lang._('ossl beside aesni') }}" : "{{ lang._('aesni only') }}"),
+            $('#fc-held').text(plain(data.held_late ? held_late : held)).toggle(!!data.held_off);
+            const boot = {'only': "{{ lang._('ossl only') }}", 'alongside': "{{ lang._('ossl beside aesni') }}"}[mode]
+                || (!kept ? "{{ lang._('aesni only') }}" :
+                    (data.ossl_available ? "{{ lang._('ossl only') }}" : "{{ lang._('none') }}"));
+            $cards.append(card(state === 'effect' && !data.held_off ? 'ok' : 'warn', 'fa-power-off', "{{ lang._('Next boot') }}", boot,
                 {'apply': "{{ lang._('Apply needed') }}", 'reboot': "{{ lang._('Reboot needed') }}",
                     'effect': "{{ lang._('In effect') }}"}[state]));
             $('#fc-noossl').toggle(!data.ossl_available);
@@ -180,8 +196,9 @@
                     if (data && (data.detail || data.error)) {
                         words.push(plain(data.detail || data.error));
                     }
-                    $('#fc-result').attr('class', data && data.status === 'ok' ? 'alert alert-success' : 'alert alert-danger')
-                        .text(words.join(' · ')).show();
+                    const cls = !data || data.status !== 'ok' ? 'alert-danger' :
+                        ((data.steps || []).indexOf('held_off') >= 0 ? 'alert-warning' : 'alert-success');
+                    $('#fc-result').attr('class', 'alert ' + cls).text(words.join(' · ')).show();
                     $('#fc-reboot').toggle(!!(data && data.reboot));
                     refresh();
                 });
@@ -195,6 +212,7 @@
     <button id="refreshAct" class="btn btn-default btn-xs pull-right" type="button" title="{{ lang._('Refresh') }}"><i class="fa fa-fw fa-refresh"></i></button>
 </div>
 
+<div id="fc-held" class="alert alert-warning" role="alert" style="display: none;"></div>
 <div id="fc-noossl" class="alert alert-warning" role="alert" style="display: none;">
     {{ lang._('No ossl module in this kernel') }}
 </div>

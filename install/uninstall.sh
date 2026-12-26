@@ -14,6 +14,19 @@
 # it. Kept: the settings. Taken with the files: the hint.aesni.0.disabled row in System: Settings:
 # Tunables that the "only" setting wrote, so aesni is back at the next boot; a row of that name
 # written by hand stays, with a note.
+# selfcheck: begin - written by os-xgs-npu's tools/selfcheck/generate.py from selfcheck.json
+# The self-check (selfcheck.py): a run still going stopped, and its hooks, its hourly look and its line in
+# OPNsense's status removed by their own names. The bracket keeps the pattern from matching a shell that
+# carries this text.
+/bin/pkill -f '/usr/local/opnsense/scripts/[f]allbackcrypto/selfcheck' 2> /dev/null || true
+rm -f /usr/local/etc/rc.syshook.d/start/50-fallbackcrypto-selfcheck \
+    /usr/local/etc/rc.syshook.d/update/50-fallbackcrypto-selfcheck \
+    /usr/local/etc/cron.d/fallbackcrypto-selfcheck \
+    /usr/local/opnsense/mvc/app/library/OPNsense/System/Status/FallbackCryptoSelfCheckStatus.php
+# selfcheck: end
+# its record too, so that a later install looks for itself and holds nothing off from before
+rm -rf /var/db/os-fallbackcrypto
+
 rm -f /usr/local/etc/rc.syshook.d/early/05-fallbackcrypto
 rm -rf /usr/local/share/os-fallbackcrypto
 rm -f /usr/local/opnsense/service/conf/actions.d/actions_fallbackcrypto.conf

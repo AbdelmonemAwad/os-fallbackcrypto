@@ -13,8 +13,8 @@
 """
 What the page shows, as one JSON object: the host's processor and the features crypto depends on,
 which AES-GCM code ossl(4) would use on it, the kernel's crypto providers present now, whether IPsec
-is held to software providers, the setting and the tunable that goes with it, and the IPsec SAs the
-host holds with their algorithms.
+is held to software providers, the setting and the tunable that goes with it, whether the self-check has
+the setting switched off (selfcheck.py), and the IPsec SAs the host holds with their algorithms.
 
     status.py
 
@@ -25,7 +25,11 @@ import json
 import os
 import re
 import subprocess
+import sys
 import xml.etree.ElementTree as ET
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import safemode                                                          # noqa: E402
 
 CONFIG = '/conf/config.xml'
 DMESG = '/var/run/dmesg.boot'
@@ -144,6 +148,8 @@ def main():
         'aesni_disabled_next_boot': tunable,
         'aesni_disabled_now': run(['/bin/kenv', '-q', 'hint.aesni.0.disabled']).strip() == '1',
         'mode': mode,
+        'held_off': bool(mode in ('alongside', 'only') and safemode.held('driver')),
+        'held_late': bool(mode in ('alongside', 'only') and safemode.late('driver')),
         'sas': sas(),
     }))
 

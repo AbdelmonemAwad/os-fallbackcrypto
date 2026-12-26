@@ -17,8 +17,26 @@
 # sessions are shared, and with aesni switched off at the loader (the "only" setting) every session
 # is ossl's. Early, and numbered before os-xgs-npu's 07-npuep, which holds IPsec's sessions to
 # software providers on the XGS 136 - ossl is one. Never fails the boot.
+#
+# Nothing is loaded while the self-check (scripts/fallbackcrypto/selfcheck.py) has the choice switched off:
+# its record names "driver" under "off", read here as the plugin's safemode.py reads it - but where this
+# boot's loader switched aesni off all the same, ossl is still loaded: without it neither driver is there,
+# and every AES-GCM session is in the kernel's plain software. Where Python cannot be run this early, the
+# record is not read and the setting decides.
 MODE=$(/usr/bin/sed -n '/<FallbackCrypto[ >]/,/<\/FallbackCrypto>/s:.*<mode>\([a-z]*\)</mode>.*:\1:p' \
-    /conf/config.xml 2>/dev/null | /usr/bin/head -1)
+    "${FALLBACKCRYPTO_CONF:-/conf/config.xml}" 2>/dev/null | /usr/bin/head -1)
+S=${FALLBACKCRYPTO_SCRIPTS:-/usr/local/opnsense/scripts/fallbackcrypto}
+P=${FALLBACKCRYPTO_PYTHON:-/usr/local/bin/python3}
+K=${FALLBACKCRYPTO_KENV:-/bin/kenv}
+if [ "$("${K}" -q hint.aesni.0.disabled 2> /dev/null)" != 1 ] && [ -x "${P}" ] && "${P}" -c 'import sys; sys.path.insert(0, sys.argv[1]); import safemode; sys.exit(0 if safemode.off("driver") else 1)' \
+    "${S}" 2> /dev/null; then
+	case ${MODE} in
+	alongside|only)
+		/usr/bin/logger -t fallbackcrypto "ossl not loaded: the self-check has the choice of driver switched off"
+		;;
+	esac
+	exit 0
+fi
 case ${MODE} in
 alongside|only)
 	if /sbin/kldload -n ossl 2>/dev/null; then

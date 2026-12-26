@@ -27,6 +27,10 @@
  *
  *   apply.php     print a JSON summary: status (ok or failed), steps, reboot, and detail - the
  *                 system's own words - when a step failed with some
+ *   apply.php selfcheck
+ *                 the same for the self-check (selfcheck.py), which nobody pressed, as it switches the
+ *                 choice off and on again: a hint.aesni.0.disabled row this plugin did not write is
+ *                 never taken out
  *
  * The steps are codes, in the order they happened, and the page puts them into words. Until
  * 2026-10-29 they were English sentences, and a page shown in Arabic showed them in English.
@@ -41,6 +45,9 @@
  *   hint_removed      hint.aesni.0.disabled removed: aesni attaches again at the next boot
  *   tunable_refused   the Tunables model refused the row; its words are the detail (failed)
  *   loader_written    loader.conf written again
+ *   loader_not_written  loader.conf still says otherwise than the setting (failed)
+ *   held_off          the self-check has the choice switched off (selfcheck.py): done as with "off",
+ *                     but a hint.aesni.0.disabled row this plugin did not write stays
  */
 
 require_once 'config.inc';
@@ -67,10 +74,50 @@ function fc_ossl_loaded()
     return $rc === 0;
 }
 
+/*
+ * Whether the self-check (selfcheck.py) switched the choice of driver off: its record names "driver" under
+ * "off". Then this does what the setting "off" does - nothing loaded, the loader line taken out - until a check
+ * passes (FALLBACKCRYPTO_SELFCHECK_RECORD, where defined, is the record read instead).
+ */
+function fc_selfcheck_off()
+{
+    $path = defined('FALLBACKCRYPTO_SELFCHECK_RECORD') ? FALLBACKCRYPTO_SELFCHECK_RECORD : '/var/db/os-fallbackcrypto/selfcheck.json';
+    if ($path === '' || !is_readable($path)) {
+        return false;
+    }
+    $record = json_decode((string)@file_get_contents($path), true);
+    return is_array($record) && is_array($record['off'] ?? null) && is_array($record['off']['driver'] ?? null);
+}
+
+/*
+ * Whether loader.conf, as it is now, switches aesni off at the next boot: its last word on the hint, as the
+ * loader takes it (FALLBACKCRYPTO_LOADER, where defined, is the file read instead).
+ */
+function fc_loader_off()
+{
+    $path = defined('FALLBACKCRYPTO_LOADER') ? FALLBACKCRYPTO_LOADER : '/boot/loader.conf';
+    $off = false;
+    foreach (@file($path) ?: [] as $line) {
+        if (preg_match('/^\s*hint\.aesni\.0\.disabled\s*=\s*"?([^"\s#]*)/', $line, $m)) {
+            $off = $m[1] === '1';
+        }
+    }
+    return $off;
+}
+
 $cfg = \OPNsense\Core\Config::getInstance();
 $mode = (string)(new \OPNsense\FallbackCrypto\FallbackCrypto())->general->mode;
-$wants_ossl = $mode === 'alongside' || $mode === 'only';
 $steps = [];
+$held = fc_selfcheck_off();
+$unasked = $held || ($argv[1] ?? '') === 'selfcheck';
+$chosen = $mode === 'alongside' || $mode === 'only';
+if ($held) {
+    if ($chosen) {
+        $steps[] = 'held_off';
+    }
+    $mode = 'off';
+}
+$wants_ossl = $mode === 'alongside' || $mode === 'only';
 
 if ($wants_ossl) {
     if (!file_exists('/boot/kernel/ossl.ko')) {
@@ -101,11 +148,18 @@ $wanted = $mode === 'only';
 $model = new \OPNsense\Core\Tunables();
 $changed = false;
 $found = null;
+$kept = false;
 $hint_steps = [];
 foreach (iterator_to_array($model->item->iterateItems()) as $uuid => $item) {
     if ((string)$item->tunable === 'hint.aesni.0.disabled') {
         if ($wanted) {
             $found = $item;
+        } elseif ($unasked && strpos((string)$item->descr, 'Fallback Crypto') !== 0) {
+            /* a row written by hand - its description does not begin as this plugin's does, which is what the
+               uninstaller goes by too. An Apply with aesni chosen takes it out; the self-check, which nobody
+               pressed, leaves it, as it switches the choice off and as it switches it on again: it takes back what
+               the plugin put there, and nothing else. */
+            $kept = $kept || trim((string)$item->value) === '1';
         } else {
             $model->item->del($uuid);
             $changed = true;
@@ -113,14 +167,22 @@ foreach (iterator_to_array($model->item->iterateItems()) as $uuid => $item) {
         }
     }
 }
+/* aesni kept off by that row, where the setting has ossl: the early hook loads it at the next boot too, the one
+   driver left */
+$stays = $kept && $chosen;
+if ($stays) {
+    $steps = array_values(array_diff($steps, ['ossl_stays']));
+}
 if ($wanted && $found === null) {
     $found = $model->item->Add();
     $found->tunable = 'hint.aesni.0.disabled';
-    $found->descr = 'Fallback Crypto - aesni off, so IPsec takes ossl';
     $changed = true;
 }
 if ($wanted && (string)$found->value !== '1') {
     $found->value = '1';
+    /* a row of the owner's that left aesni on says the opposite from here on: it is the plugin's now, and is named
+       so. Under the owner's description the self-check and the uninstaller would leave it, aesni off and no ossl */
+    $found->descr = 'Fallback Crypto - aesni off, so IPsec takes ossl';
     $changed = true;
     $hint_steps = ['hint_written'];
 }
@@ -130,10 +192,19 @@ if ($changed) {
     }
     $model->serializeToConfig();
     $cfg->save();
+}
+/* The row decides nothing until loader.conf says the same: written where the row changed, and where the file
+   says otherwise all the same - a run that ended between the two left it so, and the next one, finding no row
+   to change, answered ok with aesni still switched off at every boot. Then read again: the file has the last
+   word. */
+if ($changed || fc_loader_off() !== ($wanted || $kept)) {
     /* system_login_configure() writes loader.conf from the legacy $config array, which config.inc
        filled when this script started - refreshed first, as os-xgs-npu's apply.php found it must be */
     $config = $cfg->toArray(listtags());
     system_login_configure();
+    if (fc_loader_off() !== ($wanted || $kept)) {
+        fc_answer('failed', array_merge($steps, $hint_steps, ['loader_not_written']));
+    }
     $steps = array_merge($steps, $hint_steps, ['loader_written']);
 }
 
@@ -146,6 +217,6 @@ if ($changed) {
  * qemu's default CPU) was told to reboot after every apply, while ossl left loaded was not.
  */
 $hint_now = trim((string)shell_exec('/bin/kenv -q hint.aesni.0.disabled 2>/dev/null')) === '1';
-$reboot = ($wanted !== $hint_now) || (!$wants_ossl && fc_ossl_loaded());
+$reboot = (($wanted || $kept) !== $hint_now) || (!$wants_ossl && !$stays && fc_ossl_loaded());
 
 fc_answer('ok', $steps, $reboot);

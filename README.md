@@ -307,6 +307,37 @@ takes it from this repository at the ref its `components.list` names (since 2026
 at the image's first boot, where it stays as OPNsense ships it, aesni alone, until another choice is
 applied.
 
+<!-- selfcheck: begin - written by os-xgs-npu's tools/selfcheck/generate.py from selfcheck.json -->
+
+## Self-check
+
+At boot, after every update of OPNsense and after every install or update of the plugin, Fallback Crypto looks at
+what it relies on in OPNsense as it is on this firewall now: the files, classes, methods, configd actions and
+templates its `contract.json` names, and what its own checks read (`configctl fallbackcrypto selfcheck` runs it by
+hand). Where something of a part no longer holds, that part alone is switched off - the rest of the plugin
+and the traffic go on - and OPNsense's status, the bell in its header, names it, where it is in use, until a
+later check passes again: within the hour, at the next boot or after the next update. Each part in use that is
+switched off is an error line in the system log under `fallbackcrypto`, which os-xgs-npu's problem reporter sends,
+keeps or leaves as its owner chose.
+
+| Part | Switched off | What it looks at |
+|---|---|---|
+| Crypto driver choice | ossl is not loaded at boot, and the loader line the plugin wrote to switch aesni off is removed: from the next boot IPsec takes the kernel's own choice, as without the plugin. A session already open keeps its provider. Switched on again, it is whole from the boot after that. | ossl.ko still in this kernel, the AES-GCM code it would take on this processor where only ossl is to be used, and what runs OPNsense's early boot hooks and their folder still there. |
+
+Also looked at, each a warning in the system log that switches nothing off: what an Apply uses of OPNsense's,
+the Tunables model and the loader's writer among it.
+
+What cannot be looked at for a while - a library of PHP's or Python's left out in the middle of an
+update, the firewall short of memory or room - is no failure: every part stays as it is, on or off,
+a line in the system log says so, and the next hour looks again. What still fails after three hours of that,
+with the library still left out, has failed.
+
+The self-checks of all the plugins installed look one after another, never all at once. The record of the
+last one is `/var/db/os-fallbackcrypto/selfcheck.json`. It cannot see what no file and no command shows: how OPNsense
+behaves with real traffic.
+
+<!-- selfcheck: end -->
+
 ## Licence
 
 BSD 2-Clause - see [LICENSE](LICENSE).
