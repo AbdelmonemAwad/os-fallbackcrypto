@@ -11,8 +11,20 @@ Plugin Changelog
 
 1.0.4
 
-* Self-check at boot and after updates, and a safe mode for the choice of
-  crypto driver
+* A self-check at boot, after every update of OPNsense or of the plugin,
+  and every hour while something is off. Where ossl is missing from this
+  kernel, has no AES-GCM code for this processor, or OPNsense no longer
+  runs the plugin's start hook, the choice of driver alone is switched
+  off, the log and OPNsense's status say why, and the first look that
+  passes switches it on again. The saved setting is not changed
+* Apply reads /boot/loader.conf again, and says that it failed where it
+  still says otherwise
+* Removing the plugin takes its own line in /boot/loader.conf out also
+  where an owner's line stood there before
+* What the self-check cannot look at for a while, as in the middle of an
+  update, switches nothing off; after three hours of that it has failed
+* Comments only: how a release is signed, said in the code's own terms
+  in self-update.py
 
 1.0.3
 
