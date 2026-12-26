@@ -10,7 +10,7 @@
 # rewording these lines, or presenting such a work without them, infringes the author's copyright.
 #
 PLUGIN_NAME=		fallbackcrypto
-PLUGIN_VERSION=		1.0.3
+PLUGIN_VERSION=		1.0.4
 PLUGIN_COMMENT=		Choose the host's kernel crypto provider for IPsec
 PLUGIN_MAINTAINER=	eg2@live.com
 
