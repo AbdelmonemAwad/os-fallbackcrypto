@@ -39,7 +39,7 @@ IPsec encryption accelerated on the host's processor, for the tunnels a Sophos X
 
 > **1.0.5, the latest release (2026-12-29):** Apply takes back nothing that was saved on another page
 > meanwhile ([its
-> notes](https://github.com/AbdelmonemAwad/os-fallbackcrypto/releases/tag/v1.0.5)). 1.0.4 (2026-12-27)
+> notes](https://github.com/AbdelmonemAwad/os-fallbackcrypto/releases/tag/v1.0.5)). 1.0.4 (2026-12-26)
 > brought the self-check.
 >
 > **1.0.3 (2026-12-20):** every source file names where it comes from and
