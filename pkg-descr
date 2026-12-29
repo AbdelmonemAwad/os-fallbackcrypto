@@ -9,6 +9,10 @@ algorithms.
 Plugin Changelog
 ================
 
+1.0.5
+
+* Apply takes nothing back, and names a row of the owner's beforehand
+
 1.0.4
 
 * A self-check at boot, after every update of OPNsense or of the plugin,
