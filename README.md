@@ -37,7 +37,12 @@
 
 IPsec encryption accelerated on the host's processor, for the tunnels a Sophos XGS's coprocessor does not take.
 
-> **1.0.3, the latest release (2026-12-20):** every source file names where it comes from and
+> **1.0.5, the latest release (2026-12-29):** Apply takes back nothing that was saved on another page
+> meanwhile ([its
+> notes](https://github.com/AbdelmonemAwad/os-fallbackcrypto/releases/tag/v1.0.5)). 1.0.4 (2026-12-26)
+> brought the self-check.
+>
+> **1.0.3 (2026-12-20):** every source file names where it comes from and
 > carries the project's notice; no code line changed since 1.0.2.
 >
 > **1.0.2 (2026-11-07):** an update installed only as signed with the project's release key, tried
