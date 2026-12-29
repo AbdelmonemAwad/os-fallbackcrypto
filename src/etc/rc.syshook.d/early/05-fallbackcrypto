@@ -23,6 +23,14 @@
 # boot's loader switched aesni off all the same, ossl is still loaded: without it neither driver is there,
 # and every AES-GCM session is in the kernel's plain software. Where Python cannot be run this early, the
 # record is not read and the setting decides.
+#
+# What it did is said on the console as well as to the logger: OPNsense runs its early hooks before it starts
+# the system log, and a logger line from here reaches none. The console's lines stay in the kernel's message
+# buffer (dmesg -a), and where os-xgs-npu draws its boot screen, in the boot's record (XGS: Boot Records).
+say() {
+	/usr/bin/logger -t fallbackcrypto "$1"
+	echo "fallbackcrypto: $1"
+}
 MODE=$(/usr/bin/sed -n '/<FallbackCrypto[ >]/,/<\/FallbackCrypto>/s:.*<mode>\([a-z]*\)</mode>.*:\1:p' \
     "${FALLBACKCRYPTO_CONF:-/conf/config.xml}" 2>/dev/null | /usr/bin/head -1)
 S=${FALLBACKCRYPTO_SCRIPTS:-/usr/local/opnsense/scripts/fallbackcrypto}
@@ -32,17 +40,19 @@ if [ "$("${K}" -q hint.aesni.0.disabled 2> /dev/null)" != 1 ] && [ -x "${P}" ] &
     "${S}" 2> /dev/null; then
 	case ${MODE} in
 	alongside|only)
-		/usr/bin/logger -t fallbackcrypto "ossl not loaded: the self-check has the choice of driver switched off"
+		say "ossl not loaded: the self-check has the choice of driver switched off"
 		;;
 	esac
 	exit 0
 fi
 case ${MODE} in
 alongside|only)
-	if /sbin/kldload -n ossl 2>/dev/null; then
-		/usr/bin/logger -t fallbackcrypto "ossl loaded (${MODE})"
+	if WHY=$(/sbin/kldload -n ossl 2>&1); then
+		say "ossl loaded (${MODE})"
+	elif [ "$("${K}" -q hint.aesni.0.disabled 2> /dev/null)" = 1 ]; then
+		say "ossl could not be loaded, and aesni is switched off at this boot: neither driver is there (${WHY})"
 	else
-		/usr/bin/logger -t fallbackcrypto "ossl could not be loaded; IPsec stays on the kernel's own choice"
+		say "ossl could not be loaded; IPsec stays on the kernel's own choice (${WHY})"
 	fi
 	;;
 esac

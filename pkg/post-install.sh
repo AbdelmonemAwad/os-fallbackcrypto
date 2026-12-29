@@ -50,8 +50,17 @@ esac
 # "only" setting wrote with it and leaves the setting in config.xml, so a package added again - or
 # the same one added over itself, pkg add -f - comes back to where the setting says: ossl loaded, and
 # for "only" the row written again. apply.php changes nothing that is so already, as on an upgrade.
-MODE=$(/usr/bin/sed -n '/<FallbackCrypto[ >]/,/<\/FallbackCrypto>/s:.*<mode>\([a-z]*\)</mode>.*:\1:p' \
-    /conf/config.xml 2>/dev/null | /usr/bin/head -1)
+# config.xml is read once it has its end: OPNsense's Config::save() empties the file, builds the new text and
+# then writes it, and an empty one holds no setting. One without its end after 5 seconds is taken as it stands;
+# one that is not there is not waited for.
+for second in 0 1 2 3 4 5; do
+	[ ${second} -eq 0 ] || sleep 1
+	if SECTION=$(/usr/bin/awk '/<FallbackCrypto[ >]/ { ours = 1 } ours { print } /<\/FallbackCrypto>/ { ours = 0 }
+	    /<\/opnsense>/ { whole = 1 } END { exit !whole }' /conf/config.xml 2>/dev/null) || [ ! -e /conf/config.xml ]; then
+		break
+	fi
+done
+MODE=$(echo "${SECTION}" | /usr/bin/sed -n 's:.*<mode>\([a-z]*\)</mode>.*:\1:p' | /usr/bin/head -1)
 case "${MODE}" in
 alongside|only)
 	echo "Fallback Crypto: applying the setting saved in config.xml (${MODE})"
@@ -60,6 +69,12 @@ alongside|only)
 esac
 
 # selfcheck: begin - written by os-xgs-npu's tools/selfcheck/generate.py from selfcheck.json
+# pkg keeps a file it finds in the place of one of its own as <name>.pkgsave, and cron and OPNsense's hooks run
+# whatever lies in their folders: such a copy of a file of the plugin's is taken away.
+rm -f /usr/local/etc/cron.d/fallbackcrypto-selfcheck.pkgsave \
+    /usr/local/etc/rc.syshook.d/early/05-fallbackcrypto.pkgsave \
+    /usr/local/etc/rc.syshook.d/start/50-fallbackcrypto-selfcheck.pkgsave \
+    /usr/local/etc/rc.syshook.d/update/50-fallbackcrypto-selfcheck.pkgsave
 # The self-check (selfcheck.py), as after every install or update of the plugin. pkg is still in its
 # transaction here, so it is started detached and waits (--wait) until pkg and OPNsense's firmware run have
 # ended. install/install.sh runs the same.

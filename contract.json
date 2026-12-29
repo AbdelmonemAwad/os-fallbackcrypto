@@ -34,7 +34,11 @@
       "configdRun"
     ],
     "OPNsense\\Core\\Config": [
-      "getInstance"
+      "getInstance",
+      "lock",
+      "save",
+      "toArray",
+      "unlock"
     ],
     "OPNsense\\Core\\Tunables": [
       "performValidation",

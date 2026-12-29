@@ -95,9 +95,18 @@
             'held_off': held
         };
 
+        /* A hint.aesni.0.disabled row written by hand goes with an Apply of any option but "ossl only" (apply.php):
+           said beside the button before it is pressed, by the option chosen in the form, saved or not. */
+        let by_hand = false;
+        const $mode = $('#fallbackcrypto\\.general\\.mode');
+        function warn_by_hand() {
+            $('#fc-byhand').toggle(by_hand && !!$mode.val() && $mode.val() !== 'only');
+        }
+        $mode.change(warn_by_hand);
+
         function draw(data) {
             const $cards = $('#fc-cards').empty();
-            if (!data || data.error) {
+            if (!data || data.error || !data.providers) {
                 $cards.append(card('bad', 'fa-lock', "{{ lang._('Fallback Crypto') }}", "{{ lang._('Status unreadable') }}", ''));
                 return;
             }
@@ -143,6 +152,8 @@
                 {'apply': "{{ lang._('Apply needed') }}", 'reboot': "{{ lang._('Reboot needed') }}",
                     'effect': "{{ lang._('In effect') }}"}[state]));
             $('#fc-noossl').toggle(!data.ossl_available);
+            by_hand = !!data.hint_by_hand;
+            warn_by_hand();
 
             const $f = $('#fc-features tbody').empty();
             Object.keys(data.features).forEach(function (k) {
@@ -169,6 +180,7 @@
 
         mapDataToFormUI({'frm_general': '/api/fallbackcrypto/settings/get'}).done(function () {
             $('.selectpicker').selectpicker('refresh');
+            warn_by_hand();
         });
         cards_wait('#fc-cards', ["{{ lang._('Processor') }}", "{{ lang._('Crypto providers') }}",
             "{{ lang._('IPsec SAs') }}", "{{ lang._('Next boot') }}"]);
@@ -196,6 +208,9 @@
                     if (data && (data.detail || data.error)) {
                         words.push(plain(data.detail || data.error));
                     }
+                    if (!words.length) {
+                        words.push(plain("{{ lang._('No answer could be read.') }}"));
+                    }
                     const cls = !data || data.status !== 'ok' ? 'alert-danger' :
                         ((data.steps || []).indexOf('held_off') >= 0 ? 'alert-warning' : 'alert-success');
                     $('#fc-result').attr('class', 'alert ' + cls).text(words.join(' · ')).show();
@@ -220,7 +235,10 @@
 <div class="content-box">
     {{ partial("layout_partials/base_form", ['fields': generalForm, 'id': 'frm_general', 'apply_btn_id': 'saveAct']) }}
     <div style="clear: both; padding: 0 15px 15px;">
-        <div id="fc-result" style="display: none;"></div>
+        <div id="fc-byhand" class="alert alert-warning" role="alert" style="display: none;">
+            {{ lang._('System: Settings: Tunables has a hint.aesni.0.disabled row that this page did not write. Apply removes it.') }}
+        </div>
+        <div id="fc-result" role="alert" style="display: none;"></div>
         <div id="fc-reboot" class="alert alert-warning" role="alert" style="display: none;">
             {{ lang._('Reboot to finish (Power: Reboot)') }}
         </div>
