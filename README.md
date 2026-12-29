@@ -86,6 +86,15 @@ software. The other way round, ossl takes ChaCha20-Poly1305 and aesni does not, 
 beside aesni or alone, an SA with that cipher goes to ossl rather than to the plain software - read
 the same way, not measured.
 
+A `hint.aesni.0.disabled` row written by hand in System: Settings: Tunables keeps aesni off as well. An
+Apply of **aesni only** or **ossl beside aesni** takes it out, and the page says so beside the button
+before it is pressed. With **ossl only** it stays, and while the self-check has the choice switched off
+nothing touches it.
+
+What the plugin's early hook did at a boot - ossl loaded, or why it could not be - is on the console and in
+the kernel's message buffer (`dmesg -a`): OPNsense starts its system log after the early hooks. With
+os-xgs-npu, which draws a boot screen of its own there, it is in the boot's record on XGS: Boot Records.
+
 The page shows the host's processor and the features AES-GCM depends on, which AES-GCM code ossl
 takes there, the providers present, whether IPsec is held to software providers, and the SAs in the
 kernel with their algorithms.
@@ -227,8 +236,31 @@ install applying the saved setting again.
   Tunables row and its loader line with it, with no PHP error, and an install wrote the saved setting
   again.
 
-Still not tested: a failed kldload failing the apply, an SA behind NAT, and apply's steps put into
-words by the page.
+config.xml while OPNsense saves it - emptied first, written when the new text is built - in the checks, not on
+a firewall: `tools/test-config-read.py` asks `status.py` with a save under way, and
+`tools/test-setting-applied.py` runs the installer's and the package's lines that apply the saved setting again
+on a config.xml that is whole, being saved, without its end, or not there.
+
+Still not tested: a failed kldload failing the apply, and an SA behind NAT.
+
+In the checks, on Linux and not on a firewall, `tools/test-selfcheck.py` runs `apply.php` with stand-ins
+of OPNsense's classes: a kldload that fails, and a tunable saved in the web interface while kldload runs,
+which is still there after. The page's script runs under node: the warning of a row written by hand, an
+Apply's steps in the page's words, and a status or an Apply without an answer. And the early hook, with a
+kldload that works and one that fails.
+
+On the second XGS 3300, OPNsense 26.7.11, on 2026-12-29, 1.0.4 first and then this code:
+
+- **a tunable saved while Apply runs**, in the seconds in which ossl is loaded - with 1.0.4 it was gone again
+  when Apply had ended; with this code it was still there, and so was Apply's own row;
+- **a `hint.aesni.0.disabled` row written by hand** - named beside the button before Apply, not while *ossl
+  only* is chosen in the form, and gone with the row after it. The page put Apply's steps into words: "ossl
+  stays loaded until next boot - hint.aesni.0.disabled removed: aesni back at next boot - loader.conf
+  written";
+- **no answer from the web interface** - "Status unreadable"; 1.0.4 drew a card with the word Processor and
+  nothing below it, with an error in the browser's console;
+- **the early hook at a restart** - "ossl loaded (alongside)" in the boot's record, 4.4 seconds into the boot,
+  where 1.0.4's boots have the hook's name and no word of it.
 
 ## Installation
 
@@ -240,10 +272,11 @@ It is not in the OPNsense plugin repository, so there is no `pkg install os-fall
 sh install/install.sh
 ```
 
-It copies `src/` onto `/usr/local` (the early boot hook with it), checks the PHP with `php -l` and
-the Python with `py_compile`, puts the page in the menu (`place-menu.sh`: XGS with os-xgs-npu,
-VPN: IPsec without) and records the commit for the self-update. Safe to run again: the settings in
-config.xml are kept. Nothing changes until a provider is chosen and applied - or, where config.xml
+It checks the PHP with `php -l` and the Python with `py_compile` before anything is copied, copies
+`src/` onto `/usr/local` (the early boot hook with it), puts the page in the menu (`place-menu.sh`:
+XGS with os-xgs-npu, VPN: IPsec without) and records the commit for the self-update. Safe to run
+again: the settings in config.xml are kept, and where the disk has no room for the new files, the ones
+before stay as they were. Nothing changes until a provider is chosen and applied - or, where config.xml
 holds "ossl beside aesni" or "ossl only" from an earlier install, until the installer applies it again
 at its end (since 2026-10-29). `sh install/uninstall.sh` takes the `hint.aesni.0.disabled` row the "only" setting
 wrote with the files and writes loader.conf again, so aesni is back at the next boot; a row of that
@@ -299,6 +332,8 @@ reaches an installed firewall when it is released, not before.
 Tested by `tools/test-self-update.py`, which the checks run - releases made and signed in the test with
 throwaway keys: what is taken and refused, and what an update installs - and on an XGS 3300 through the
 *Plugins* tab, with seven other plugins: [the plugins' signed releases, measured](https://github.com/AbdelmonemAwad/os-xgs-npu/blob/main/docs/measurements/signed-plugin-releases-2026-11-07.md).
+How a release is laid down is tested by `tools/test-copy-files.py`: each file whole, by a rename, and none of
+them where the disk has no room for all; and what the package's removal takes of a release installed over it.
 
 ## Where it fits
 
@@ -334,7 +369,8 @@ update, the firewall short of memory or room - is no failure: every part stays a
 a line in the system log says so, and the next hour looks again. What still fails after three hours of that,
 with the library still left out, has failed.
 
-The self-checks of all the plugins installed look one after another, never all at once. The record of the
+The self-checks of all the plugins installed look one after another, so that they do not load the firewall
+together; one that has waited half an hour for its turn looks all the same. The record of the
 last one is `/var/db/os-fallbackcrypto/selfcheck.json`. It cannot see what no file and no command shows: how OPNsense
 behaves with real traffic.
 

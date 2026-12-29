@@ -18,6 +18,14 @@
 # record that says so. The bracket keeps the pattern from matching a shell that carries this text.
 /bin/pkill -f '/usr/local/opnsense/scripts/[f]allbackcrypto/selfcheck' 2> /dev/null || true
 
+# A release installed over this package brought files pkg does not know of, a hook or a line in cron among
+# them. install/copy-files.sh keeps the list of what it laid down: what pkg left of it goes too.
+if [ -f /usr/local/share/os-fallbackcrypto/files ]; then
+	while IFS= read -r FILE; do
+		rm -f "/usr/local/${FILE}" "/usr/local/${FILE}.pkgsave"
+	done < /usr/local/share/os-fallbackcrypto/files
+fi
+
 if [ -x /usr/local/opnsense/scripts/firmware/register.php ]; then
 	/usr/local/opnsense/scripts/firmware/register.php remove os-fallbackcrypto > /dev/null 2>&1 || true
 fi
@@ -39,6 +47,14 @@ rm -f /var/lib/php/tmp/opnsense_menu_cache.xml /tmp/opnsense_menu_cache.xml
 
 # The self-check's record, so that a later install looks for itself and holds nothing off from before.
 rm -rf /var/db/os-fallbackcrypto
+
+# And what the self-update keeps, which it writes outside pkg: its lock from the first check on, and what it
+# installed where it took a release over this package. Left there, os-xgs-npu takes the plugin for one whose
+# install failed, and installs it again with its next update.
+rm -rf /usr/local/share/os-fallbackcrypto
+
+# What Python compiled beside the scripts is not the package's either, and would keep their directory there.
+rm -rf /usr/local/opnsense/scripts/fallbackcrypto/__pycache__
 
 # The row the "only" setting wrote goes with the plugin (2026-10-29). Left behind, it kept aesni
 # switched off at every boot while nothing loaded ossl any more - the early hook went with the files -

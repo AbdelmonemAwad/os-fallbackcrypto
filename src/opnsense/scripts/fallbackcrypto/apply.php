@@ -145,6 +145,9 @@ if ($wants_ossl) {
 }
 
 $wanted = $mode === 'only';
+/* The configuration as it is now, held until the rows are saved, as the web interface does for a change of its own:
+   it was read when this script started, before kldload, and saving that would take back what was saved since. */
+$cfg->lock();
 $model = new \OPNsense\Core\Tunables();
 $changed = false;
 $found = null;
@@ -193,6 +196,7 @@ if ($changed) {
     $model->serializeToConfig();
     $cfg->save();
 }
+$cfg->unlock();
 /* The row decides nothing until loader.conf says the same: written where the row changed, and where the file
    says otherwise all the same - a run that ended between the two left it so, and the next one, finding no row
    to change, answered ok with aesni still switched off at every boot. Then read again: the file has the last

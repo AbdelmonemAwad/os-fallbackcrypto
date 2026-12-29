@@ -13,8 +13,9 @@
 """
 What the page shows, as one JSON object: the host's processor and the features crypto depends on,
 which AES-GCM code ossl(4) would use on it, the kernel's crypto providers present now, whether IPsec
-is held to software providers, the setting and the tunable that goes with it, whether the self-check has
-the setting switched off (selfcheck.py), and the IPsec SAs the host holds with their algorithms.
+is held to software providers, the setting and the tunable that goes with it, whether an Apply would take
+out one written by hand, whether the self-check has the setting switched off (selfcheck.py), and the IPsec
+SAs the host holds with their algorithms.
 
     status.py
 
@@ -26,12 +27,15 @@ import os
 import re
 import subprocess
 import sys
+import time
 import xml.etree.ElementTree as ET
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import safemode                                                          # noqa: E402
 
 CONFIG = '/conf/config.xml'
+SAVE_WAIT = 5.0         # seconds a save of config.xml under way is waited for, at most
+SAVE_LOOK = 0.1         # and between two looks at it meanwhile
 DMESG = '/var/run/dmesg.boot'
 FEATURES = ('AESNI', 'PCLMULQDQ', 'AVX', 'MOVBE', 'AVX2', 'SHA', 'AVX512F', 'VAES', 'VPCLMULQDQ')
 PROVIDERS = ('aesni', 'ossl', 'ccp', 'qat', 'armv8crypto', 'safexcel')
@@ -119,18 +123,42 @@ def sas():
     return out
 
 
+def config_root(path=CONFIG):
+    """config.xml's root element. OPNsense saves the file in place: Config::save() empties it, builds the new text
+    and only then writes it, so a read that meets a save finds nothing in it, or a text without its end. It is
+    looked at again until it is whole, SAVE_WAIT seconds at most; one that stays broken is an error, as it is to
+    ET.parse(), and one that is not there is one at once. It is read in one piece: a save between two would
+    spoil what began whole. OPNsense's lock is not waited for: a page's action holds it over a whole file."""
+    give_up = time.monotonic() + SAVE_WAIT
+    while True:
+        try:
+            with open(path, 'rb') as handle:
+                text = handle.read()
+            return ET.fromstring(text)
+        except ET.ParseError:
+            if time.monotonic() >= give_up:
+                raise
+        time.sleep(SAVE_LOOK)
+
+
 def main():
     model, features = processor()
     try:
-        root = ET.parse(CONFIG).getroot()
+        root = config_root(CONFIG)
         mode = root.findtext('OPNsense/FallbackCrypto/general/mode') or 'off'
         # A row switches aesni off only with the value 1; until 2026-10-29 any row named so counted,
         # one set to 0 by hand among them.
         tunable = any((item.findtext('tunable') or '') == 'hint.aesni.0.disabled'
                       and (item.findtext('value') or '').strip() == '1'
                       for item in root.findall('sysctl/item'))
+        # A row this plugin did not write, by its description as apply.php goes by it: an Apply of anything but
+        # "only" takes it out, whatever its value, and the page says so before. Not while the self-check has the
+        # choice switched off: then it stays.
+        by_hand = safemode.off('driver') is None and any(
+            (item.findtext('tunable') or '') == 'hint.aesni.0.disabled'
+            and not (item.findtext('descr') or '').startswith('Fallback Crypto') for item in root.findall('sysctl/item'))
     except (OSError, ET.ParseError):
-        mode, tunable = 'off', False
+        mode, tunable, by_hand = 'off', False, False
     providers = {}
     for name in PROVIDERS:
         desc = run(['/sbin/sysctl', '-n', 'dev.%s.0.%%desc' % name]).strip()
@@ -147,6 +175,7 @@ def main():
         'software_only': support == '33554432',
         'aesni_disabled_next_boot': tunable,
         'aesni_disabled_now': run(['/bin/kenv', '-q', 'hint.aesni.0.disabled']).strip() == '1',
+        'hint_by_hand': by_hand,
         'mode': mode,
         'held_off': bool(mode in ('alongside', 'only') and safemode.held('driver')),
         'held_late': bool(mode in ('alongside', 'only') and safemode.late('driver')),

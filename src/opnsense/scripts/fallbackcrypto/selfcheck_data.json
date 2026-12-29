@@ -121,6 +121,26 @@
    "section": "classes"
   },
   {
+   "entry": "OPNsense\\Core\\Config::lock",
+   "part": null,
+   "section": "classes"
+  },
+  {
+   "entry": "OPNsense\\Core\\Config::save",
+   "part": null,
+   "section": "classes"
+  },
+  {
+   "entry": "OPNsense\\Core\\Config::toArray",
+   "part": null,
+   "section": "classes"
+  },
+  {
+   "entry": "OPNsense\\Core\\Config::unlock",
+   "part": null,
+   "section": "classes"
+  },
+  {
    "entry": "OPNsense\\Core\\Tunables",
    "part": null,
    "section": "classes"

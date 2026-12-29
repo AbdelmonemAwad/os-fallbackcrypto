@@ -23,6 +23,12 @@ rm -f /usr/local/etc/rc.syshook.d/start/50-fallbackcrypto-selfcheck \
     /usr/local/etc/rc.syshook.d/update/50-fallbackcrypto-selfcheck \
     /usr/local/etc/cron.d/fallbackcrypto-selfcheck \
     /usr/local/opnsense/mvc/app/library/OPNsense/System/Status/FallbackCryptoSelfCheckStatus.php
+# pkg keeps a file it finds in the place of one of its own as <name>.pkgsave, and cron and OPNsense's hooks run
+# whatever lies in their folders: such a copy of a file of the plugin's is taken away.
+rm -f /usr/local/etc/cron.d/fallbackcrypto-selfcheck.pkgsave \
+    /usr/local/etc/rc.syshook.d/early/05-fallbackcrypto.pkgsave \
+    /usr/local/etc/rc.syshook.d/start/50-fallbackcrypto-selfcheck.pkgsave \
+    /usr/local/etc/rc.syshook.d/update/50-fallbackcrypto-selfcheck.pkgsave
 # selfcheck: end
 # its record too, so that a later install looks for itself and holds nothing off from before
 rm -rf /var/db/os-fallbackcrypto
