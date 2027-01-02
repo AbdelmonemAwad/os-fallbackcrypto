@@ -27,6 +27,10 @@
 
 IPsec encryption accelerated on the host's processor, for the tunnels a Sophos XGS's coprocessor does not take.
 
+**How to use its page**, tab by tab, with pictures and what each value means:
+[the user guide](https://npuforge.org/docs/manual/fallback-crypto/), and
+[the same in Arabic](https://npuforge.org/ar/manual/fallback-crypto/).
+
 > **1.0.5, the latest release (2026-12-29):** Apply takes back nothing that was saved on another page
 > meanwhile ([its
 > notes](https://github.com/AbdelmonemAwad/os-fallbackcrypto/releases/tag/v1.0.5)). 1.0.4 (2026-12-26)
